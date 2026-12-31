@@ -38,15 +38,10 @@ end
 
 function getUriFromBuf(buf)
 	if buf == nil then return; end
-	local file = buf.AbsPath
-  if file:sub(1, 1) ~= "/" then
-    file = "/".. filepath.ToSlash(file)
-  end
-	local uri = fmt.Sprintf("file://%s", file)
-	return uri
+	return toUri(buf.AbsPath)
 end
 
-function getUriFromPath(path)
+function toUri(path)
   if path == nil then return; end
   local abs, err = filepath.Abs(path)
   if err ~= nil then
@@ -56,6 +51,14 @@ function getUriFromPath(path)
     abs = "/".. filepath.ToSlash(abs)
   end
   return "file://".. abs
+end
+
+function toPath(uri)
+  if uri == nil then return; end
+  -- local p, _ = uri:gsub("^file://", "")
+  -- if p:sub(3, 1) == ":" then
+  --   path, _ = p:gsub("^/.:", "")
+  -- return path
 end
 
 function mysplit (inputstr, sep)
@@ -85,7 +88,7 @@ end
 function startServer(filetype, callback)
 	local wd, _ = go_os.Getwd()
 	-- rootUri = fmt.Sprintf("file://%s", wd)
-	rootUri = getUriFromPath(wd)
+	rootUri = toUri(wd)
 	micro.Log("rootUri:", rootUri)
 	local envSettings, _ = go_os.Getenv("MICRO_LSP")
 	local settings = config.GetGlobalOption("lsp.server")
