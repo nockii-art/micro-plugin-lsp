@@ -55,10 +55,12 @@ end
 
 function toPath(uri)
   if uri == nil then return; end
-  -- local p, _ = uri:gsub("^file://", "")
-  -- if p:sub(3, 1) == ":" then
-  --   path, _ = p:gsub("^/.:", "")
-  -- return path
+  local path, _ = uri:gsub("^file://", "")
+  if path:sub(3, 3) == ":" then
+    path = p:sub(2)
+  end
+  path = filepath.FromSlash(path)
+  return path
 end
 
 function mysplit (inputstr, sep)
@@ -87,7 +89,6 @@ end
 
 function startServer(filetype, callback)
 	local wd, _ = go_os.Getwd()
-	-- rootUri = fmt.Sprintf("file://%s", wd)
 	rootUri = toUri(wd)
 	micro.Log("rootUri:", rootUri)
 	local envSettings, _ = go_os.Getenv("MICRO_LSP")
@@ -241,7 +242,8 @@ function preInsertNewline(bp)
 		cur:SelectLine()
 		local data = util.String(cur:GetSelection())
 		local file, line, character = data:match("(./[^:]+):([^:]+):([^:]+)")
-		local doc, _ = file:gsub("^file://", "")
+		local doc = toPath(file)
+		micro.Log("doc path:", doc)
 		buf, _ = buffer.NewBufferFromFile(doc)
 		bp:AddTab()
 		micro.CurPane():OpenBuffer(buf)
@@ -428,7 +430,7 @@ function hoverAction(bp)
 		local line = bp.Buf:GetActiveCursor().Y
 		local char = bp.Buf:GetActiveCursor().X
 		currentAction[filetype] = { method = "textDocument/hover", response = hoverActionResponse }
-		send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "file://%s"}, "position": {"line": %.0f, "character": %.0f}}', file, line, char))
+		send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "%s"}, "position": {"line": %.0f, "character": %.0f}}', toUri(file), line, char))
 	end
 end
 
@@ -452,7 +454,7 @@ function definitionAction(bp)
 	local line = bp.Buf:GetActiveCursor().Y
 	local char = bp.Buf:GetActiveCursor().X
 	currentAction[filetype] = { method = "textDocument/definition", response = definitionActionResponse }
-	send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "file://%s"}, "position": {"line": %.0f, "character": %.0f}}', file, line, char))
+	send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "%s"}, "position": {"line": %.0f, "character": %.0f}}', toUri(file), line, char))
 end
 
 function definitionActionResponse(bp, data)
@@ -465,7 +467,7 @@ function definitionActionResponse(bp, data)
 	end
 	if #results <= 0 then return; end
 	local uri = (results[1].uri or results[1].targetUri)
-	local doc = uri:gsub("^file://", "")
+	local doc = toPath(uri)
 	micro.Log("doc path:", doc)
 	local buf = bp.Buf
 	if file ~= doc then
@@ -528,7 +530,7 @@ function completionAction(bp)
 	if cmd[filetype] == nil then return; end
 	lastCompletion = {file, line, char}
 	currentAction[filetype] = { method = "textDocument/completion", response = completionActionResponse }
-	send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "file://%s"}, "position": {"line": %.0f, "character": %.0f}}', file, line, char))
+	send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "%s"}, "position": {"line": %.0f, "character": %.0f}}', toUri(file), line, char))
 end
 
 table.filter = function(t, filterIter)
@@ -767,7 +769,7 @@ function formatAction(bp, callback)
 	local file = bp.Buf.AbsPath
 
 	currentAction[filetype] = { method = "textDocument/formatting", response = formatActionResponse(callback) }
-	send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "file://%s"}, "options": {"tabSize": 4, "insertSpaces": true}}', file))
+	send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "%s"}, "options": {"tabSize": 4, "insertSpaces": true}}', toUri(file)))
 end
 
 function formatActionResponse(callback)
@@ -825,7 +827,7 @@ function referencesAction(bp)
 	local line = bp.Buf:GetActiveCursor().Y
 	local char = bp.Buf:GetActiveCursor().X
 	currentAction[filetype] = { method = "textDocument/references", response = referencesActionResponse }
-	send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "file://%s"}, "position": {"line": %.0f, "character": %.0f}, "context": {"includeDeclaration":true}}', file, line, char))
+	send(currentAction[filetype].method, fmt.Sprintf('{"textDocument": {"uri": "%s"}, "position": {"line": %.0f, "character": %.0f}, "context": {"includeDeclaration":true}}', toUri(file), line, char))
 end
 
 function referencesActionResponse(bp, data)
