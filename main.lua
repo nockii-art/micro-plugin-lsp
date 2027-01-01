@@ -10,6 +10,10 @@ local go_os = import("os")
 local path = import("path")
 local filepath = import("path/filepath")
 
+package.path = "./lib/?.lua;./lib/?/init.lua;" .. package.path
+local luaUri = require "uri"
+local fileUri = require "uri.file"
+
 local cmd = {}
 local id = {}
 local version = {}
@@ -42,24 +46,17 @@ function getUriFromBuf(buf)
 end
 
 function toUri(path)
-  if path == nil then return; end
   local abs, err = filepath.Abs(path)
   if err ~= nil then
-    micro.Log("Getting absolute path failed", path)
+    micro.Log("Getting absolute path failed", path, err)
   end
-  if abs:sub(1, 1) ~= "/" then
-    abs = "/".. filepath.ToSlash(abs)
-  end
-  return "file://".. abs
+  return fileUri.make_file_uri(abs, "win32"):uri()
 end
 
-function toPath(uri)
-  if uri == nil then return; end
-  local path, _ = uri:gsub("^file://", "")
-  if path:sub(3, 3) == ":" then
-    path = p:sub(2)
-  end
-  path = filepath.FromSlash(path)
+function toPath(str)
+  uri = luaUri:new(str)
+  path = uri:filesystem_path("win32")
+  micro.Log("toPath:", str, " -> ", path)
   return path
 end
 
