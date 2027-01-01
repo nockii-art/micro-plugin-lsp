@@ -10,6 +10,13 @@ local go_os = import("os")
 local path = import("path")
 local filepath = import("path/filepath")
 
+local runtime = import("runtime")
+if runtime.GOOS == "windows" then
+  platform = "win32"
+else
+  platform = "unix"
+end
+
 package.path = "./lib/?.lua;./lib/?/init.lua;" .. package.path
 local luaUri = require "uri"
 local fileUri = require "uri.file"
@@ -50,12 +57,12 @@ function toUri(path)
   if err ~= nil then
     micro.Log("Getting absolute path failed", path, err)
   end
-  return fileUri.make_file_uri(abs, "win32"):uri()
+  return fileUri.make_file_uri(abs, platform):uri()
 end
 
 function toPath(str)
-  uri = luaUri:new(str)
-  path = uri:filesystem_path("win32")
+  local uri = luaUri:new(str)
+  local path = uri:filesystem_path(platform)
   micro.Log("toPath:", str, " -> ", path)
   return path
 end
